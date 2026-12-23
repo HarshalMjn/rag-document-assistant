@@ -33,8 +33,9 @@ services:
   - type: web
     runtime: docker
     name: rag-document-assistant-api
-    dockerfilePath: backend/Dockerfile
-    dockerContext: backend
+    rootDir: .
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free
     healthCheckPath: /health
     envVars:
