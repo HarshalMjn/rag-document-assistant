@@ -3,9 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.clients.vector_store_client import ensure_collection
 from app.config.database import SessionLocal, engine
+from app.config.settings import settings
 from app.routes import chat, config, documents, health
 from app.services.ingestion_service import IngestionService
 
@@ -30,6 +32,16 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="RAG Document Assistant",
     lifespan=lifespan,
+)
+
+cors_origins = [
+    origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(health.router)

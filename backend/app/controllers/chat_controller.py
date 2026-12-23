@@ -42,7 +42,9 @@ class ChatController:
                 db, conversation_id, request.question, top_k=request.top_k
             )
         except ConversationNotFoundError as e:
-            raise HTTPException(status_code=404, detail="Conversation not found") from e
+            raise HTTPException(
+                status_code=404, detail="Conversation not found"
+            ) from e
         except EmbeddingClientError as e:
             raise HTTPException(
                 status_code=502, detail=f"The embedding service is unavailable: {e}"

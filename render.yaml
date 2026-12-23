@@ -1,0 +1,92 @@
+services:
+  - type: pserv
+    runtime: image
+    name: rag-mysql
+    image:
+      url: docker.io/library/mysql:8.4
+    plan: 0.5c-512mb
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 1
+    envVars:
+      - key: MYSQL_DATABASE
+        value: rag_db
+      - key: MYSQL_USER
+        value: rag_user
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+
+  - type: pserv
+    runtime: image
+    name: rag-qdrant
+    image:
+      url: docker.io/qdrant/qdrant:v1.20.0
+    plan: 0.5c-512mb
+    disk:
+      name: qdrant-data
+      mountPath: /qdrant/storage
+      sizeGB: 1
+
+  - type: web
+    runtime: docker
+    name: rag-document-assistant-api
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: rag-mysql
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        fromService:
+          type: pserv
+          name: rag-mysql
+          envVarKey: MYSQL_DATABASE
+      - key: DB_USERNAME
+        fromService:
+          type: pserv
+          name: rag-mysql
+          envVarKey: MYSQL_USER
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: rag-mysql
+          envVarKey: MYSQL_PASSWORD
+      - key: QDRANT_HOST
+        fromService:
+          type: pserv
+          name: rag-qdrant
+          property: host
+      - key: QDRANT_PORT
+        value: "6333"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CHAT_LLM_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://rag-document-assistant.onrender.com
+
+  - type: web
+    runtime: static
+    name: rag-document-assistant
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://rag-document-assistant-api.onrender.com

@@ -1,5 +1,5 @@
-// Types mirror the FastAPI schemas in app/schemas. Every call goes through the dev
-// server's /api proxy, so the browser never needs CORS.
+// Types mirror the FastAPI schemas in app/schemas. Local development uses Vite's /api
+// proxy; production sets VITE_API_URL to the deployed FastAPI origin.
 
 export type DocumentStatus = "uploaded" | "processing" | "indexed" | "failed";
 
@@ -128,9 +128,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, init);
+    response = await fetch(`${apiBaseUrl}${path}`, init);
   } catch {
     throw new ApiError(0, "Cannot reach the API. Is the backend running?");
   }

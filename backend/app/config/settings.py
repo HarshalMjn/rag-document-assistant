@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     CHAT_ANSWER_MODEL: str = "openai/gpt-oss-120b"
     CHAT_REWRITE_MODEL: str = "openai/gpt-oss-20b"
 
+    CORS_ORIGINS: str = ""
+
     CHUNK_SIZE: int = Field(default=800, ge=100)
     CHUNK_OVERLAP: int = Field(default=120, ge=0)
 
